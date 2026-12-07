@@ -1,8 +1,12 @@
 # ViewPort-LM — Geometric Virtual-Texture MoE & 3-Level Spherical BVH Inference Engine
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24957956.svg)](https://doi.org/10.5281/zenodo.24957956)
+[![Hugging Face Weights](https://img.shields.io/badge/🤗%20Hugging%20Face-ahmedelhaggar%2Fviewportlm-yellow)](https://huggingface.co/ahmedelhaggar/viewportlm)
+
 > **Run FP16-class `Qwen4-35B-A3B` across EVERY critical GPU VRAM tier (`2 GB → 32 GB`) with 1,048,576 (`1M`) out-of-core KV retrieval, Plug-Choose-Play launcher, and full OpenAI-Compatible API (`reasoning_effort: none | low | medium | high`).**
 >
-> **Pre-Packed Weights on Hugging Face (Apache 2.0):** [huggingface.co/ahmedelhaggar/viewportlm](https://huggingface.co/ahmedelhaggar/viewportlm) (`base/` + `h6-awq/` + `z3-16gb/`)
+> - **Technical Preprint (Official CERN / Zenodo DOI):** [10.5281/zenodo.24957956](https://doi.org/10.5281/zenodo.24957956) ([Zenodo Record](https://zenodo.org/records/24957956))
+> - **Pre-Packed Weights on Hugging Face (Apache 2.0):** [huggingface.co/ahmedelhaggar/viewportlm](https://huggingface.co/ahmedelhaggar/viewportlm) (`base/` + `h6-awq/` + `z3-16gb/`)
 
 ![ViewPort-LM True Linear Memory Victory](docs/charts/04_linear_memory_victory_vs_all.png)
 
@@ -69,3 +73,22 @@ ViewPort-LM/
 └── docs/                        # Architecture, Usage, Benchmarks & Publication-Grade Charts
 ```
 *(Large model weight files `*.safetensors` / `*.bin` and runtime NVMe sidecars `*.q4blk` are excluded via `.gitignore` so the repository stays lightweight and GitHub-ready.)*
+
+---
+
+## Citation
+
+If you use **ViewPort-LM**, its geometric quantization (`AWQ-Hadamard`, `Z3`), or its 3-Level Spherical Angular BVH in your work, please cite our Zenodo preprint:
+
+```bibtex
+@misc{elhaggar2026viewportlm,
+  author       = {Elhaggar, Ahmed Abdelmoneem Mosleh Yousef},
+  title        = {{ViewPort-LM: Geometric Virtual-Texture MoE Streaming, Zero-Cost Diagonal-Hessian Hadamard Quantization, and Hierarchical Spherical BVH for 1M-Token Out-of-Core KV Retrieval Across 2 GB--32 GB GPUs}},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {1.0},
+  doi          = {10.5281/zenodo.24957956},
+  url          = {https://doi.org/10.5281/zenodo.24957956}
+}
+```
