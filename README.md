@@ -1,6 +1,8 @@
 # ViewPort-LM — Geometric Virtual-Texture MoE & 3-Level Spherical BVH Inference Engine
 
-> **Run FP16-class `Qwen4-35B-A3B` across EVERY critical GPU VRAM tier (`2 GB → 32 GB`) with 1,048,576 (`1M`) context support, Plug-Choose-Play launcher, and full OpenAI-Compatible API (`reasoning_effort: none | low | medium | high`).**
+> **Run FP16-class `Qwen4-35B-A3B` across EVERY critical GPU VRAM tier (`2 GB → 32 GB`) with 1,048,576 (`1M`) out-of-core KV retrieval, Plug-Choose-Play launcher, and full OpenAI-Compatible API (`reasoning_effort: none | low | medium | high`).**
+>
+> **Pre-Packed Weights on Hugging Face (Apache 2.0):** [huggingface.co/ahmedelhaggar/viewportlm](https://huggingface.co/ahmedelhaggar/viewportlm) (`base/` + `h6-awq/` + `z3-16gb/`)
 
 ![ViewPort-LM True Linear Memory Victory](docs/charts/04_linear_memory_victory_vs_all.png)
 
