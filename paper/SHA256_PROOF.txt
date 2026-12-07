@@ -1,0 +1,12 @@
+﻿ViewPort-LM v1.0 Cryptographic Priority & Authorship Fingerprint
+Generated UTC: 2026-12-07T23:25:12Z
+========================================================================
+ViewPort_LM_Preprint.pdf  SHA256: E0A6333E38BB09DE3AC79411DE6976F32F65D040EA3AF4BB2BA026E82869DD0E
+ViewPort_LM_Preprint.tex  SHA256: FAA3D46C8E79A43449DDFE322CCA5785F23136EAE768A15D4E2CACD98803A882
+cuda/q4geo_kernels.cu     SHA256: 94EA02FB6F90F995A3C51DCC16C93C62EDE6A19697D24B866D8D5BFB8F6A34A0
+src/model.rs              SHA256: FF2C0F6BFA30AF2EC0C93CD0C7BF7E0F8F00C90722E2AA93302E04F53E6AAC2F
+src/bim_viewport.rs       SHA256: 2F0D922DAC3D8C305F1ED7B853220EE9CDF40569955211B5E5F70AE7DBA63DA6
+src/multitenant_bvh.rs    SHA256: A64E99A6CF200DFF94365504E248688250C860CD6B8F30E3E9A653D116FEBFF0
+========================================================================
+Upload ViewPort_LM_Preprint.pdf to Zenodo.org (CERN DOI) & OSF Preprints,
+and optionally anchor this SHA256 file on https://opentimestamps.org (Bitcoin).

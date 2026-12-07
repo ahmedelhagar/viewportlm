@@ -1,0 +1,19 @@
+[ViewPort-LM v1.0] Profile: qwen4-35b-a3b-viewport-10gb-vram | Quality: FP16-Exact | RAM=0.386 GB
+[q4geo-rs v0.9] Mode: BIM-5GB DirectStorage-Packed + Nanite + CUDA Graphs | Core: Q4-GEO-H6 (6.25 bpw, 32.55 dB) + H6 lm_head (1.74 GB, 99.4% BF16!) | Experts: Global Virtual-Texture H6 Pool (3080 slots across 40L = 7569 MB) | KV: GPU Hot-Ring(2048) + Multi-Tenant EXACT INT8 (256 MB RAM + NVMe Sidecar + 3-Lvl BVH) | GPUs: Single-GPU (GPU1)
+[q4geo-rs v0.8] Zipf Global Warm-Start: pre-loaded 3080 hottest experts in 2.43s!
+[q4geo-rs v0.8] Loaded ALL 40 layers in 3.48s | GPU1 CUDA Alloc: 9.612 GB
+=== BENCH: English Reasoning ===
+Assuming you are referring to the **Virtual Texturing (VT) / Expert Cache** techniques used in advanced local inference frameworks (such as KTransformers, llama.cpp's `mmap`/`mlock` optimizations, or specialized MoE offloading engines) to run massive models like Qwen-35
+[BENCH_METRICS | Prefill: 75 tok @ 21.8 tok/s | Decode: 64 tok @ 10.5 tok/s | Ctx: 139]
+=== BENCH: Code Generation ===
+```python
+def is_prime(n: int) -> bool:
+    """Return True if n is prime, using the 6k ± 1 optimization."""
+    if n < 2:
+        return False
+    if n < 4:  # 2 and 3
+        return True
+[BENCH_METRICS | Prefill: 73 tok @ 22.7 tok/s | Decode: 64 tok @ 8.5 tok/s | Ctx: 137]
+  [Global Virtual-Texture BIM Pool] Hit-Rate: 60.85% (32391 hits / 20839 misses | Read: 4.17s (12.3 GB/s) | PCIe DMA: 4.33s (11.8 GB/s))
+  [Multi-Tenant EXACT INT8 Block Store] Tier-1 RAM: 1.04 MB | Tier-2 NVMe Sidecar: 0.00 MB | Dedup: 23.1% (9/39) | Prefix Ckpt Hits: 0 | RAM hits: 0 | NVMe fetches: 0
+  [Live Memory] GPU1 CUDA Alloc: 9.612 GB | Process RAM: 0.495 GB | COMBINED ALLOC+RAM: 10.107 GB

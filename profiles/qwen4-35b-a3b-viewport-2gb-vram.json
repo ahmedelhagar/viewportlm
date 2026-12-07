@@ -1,0 +1,15 @@
+{
+  "id": "qwen4-35b-a3b-viewport-2gb-vram",
+  "display_name": "ViewPort 2GB VRAM (FP16-Class)",
+  "target_vram_gb": 2.0,
+  "weight_pack": "h6-awq",
+  "quality_tier": "FP16-Class",
+  "description": "Ultra-2GB Virtual-Texture H6-AWQ (12 slots, H4 lm_head)",
+  "base_model_dir": "e:\\qwen4\\models\\Qwen4-35B-A3B-Uncensored-Q4GEO",
+  "weight_dir": "e:\\qwen4\\models\\Qwen4-35B-A3B-Q4GEO-H6",
+  "ultra_2gb_core": true,
+  "bim_pool_slots": 12,
+  "single_gpu": true,
+  "kv_ram_mb": 8,
+  "no_os_cache_default": false
+}

@@ -1,0 +1,20 @@
+[ViewPort-LM v1.0] Profile: qwen4-35b-a3b-viewport-16gb-turbo | Quality: Z3-Turbo | RAM=0.386 GB
+[q4geo-rs v0.9] Mode: Q4-GEO-Z3 Single-16GB-GPU CUDA-Graph (Zipf Mixed-Bit H6/H4/S16 + AWQ-Hadamard!) | Core: Q4-GEO-H6-AWQ (6.25 bpw Hessian-Aware Core + H6 lm_head, 1.74 GB) | Experts: Q4-GEO-Z3 Global Zipf Mixed-Bit Resident (~13.0 GB: H6 Hot / H4 Warm / S16 Cold) | KV: GPU Hot-Ring(2048) + Multi-Tenant EXACT INT8 (512 MB RAM + NVMe Sidecar + 3-Lvl BVH) | GPUs: Single-GPU (GPU1)
+[q4geo-rs v0.8] Loaded ALL 40 layers in 9.14s | GPU1 CUDA Alloc: 14.858 GB
+=== BENCH: English Reasoning ===
+Here are three concise bullet points explaining how a virtual-texture expert cache enables a 35B Mixture-of-Agents (MoE) model to run within 3 GB of VRAM:
+
+*   **Dynamic Expert Swapping (Virtual Paging):** Just as virtual-texture systems stream only necessary texture pages
+[BENCH_METRICS | Prefill: 75 tok @ 209.1 tok/s | Decode: 64 tok @ 116.8 tok/s | Ctx: 139]
+=== BENCH: Code Generation ===
+```python
+def is_prime(n: int) -> bool:
+    """Check if n is prime using 6k±1 optimization."""
+    if n < 2:
+        return False
+    if n == 2 or n == 3:
+        return True
+    if n % 
+[BENCH_METRICS | Prefill: 73 tok @ 211.0 tok/s | Decode: 64 tok @ 123.1 tok/s | Ctx: 137]
+  [Multi-Tenant EXACT INT8 Block Store] Tier-1 RAM: 1.04 MB | Tier-2 NVMe Sidecar: 0.00 MB | Dedup: 23.1% (9/39) | Prefix Ckpt Hits: 0 | RAM hits: 0 | NVMe fetches: 0
+  [Live Memory] GPU1 CUDA Alloc: 14.858 GB | Process RAM: 1.489 GB | COMBINED ALLOC+RAM: 16.348 GB

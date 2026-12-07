@@ -1,0 +1,18 @@
+[ViewPort-LM v1.0] Profile: qwen4-35b-a3b-viewport-4gb-vram | Quality: FP16-Class | RAM=0.386 GB
+[q4geo-rs v0.9] Mode: ULTRA-2GB H6 (Zero-cuBLAS + Global-BIM H6 + Zipf Warm-Start) | Core: Q4-GEO-H6 (6.25 bpw, 32.55 dB) + H4 lm_head (1.60 GB) | Experts: Global Virtual-Texture H6 Pool (780 slots across 40L = 1917 MB) | KV: GPU Hot-Ring(256) + Multi-Tenant EXACT INT8 (64 MB RAM + NVMe Sidecar + 3-Lvl BVH) | GPUs: Single-GPU (GPU1)
+[q4geo-rs v0.8] Zipf Global Warm-Start: pre-loaded 780 hottest experts in 0.59s!
+[q4geo-rs v0.8] Loaded ALL 40 layers in 1.63s | GPU1 CUDA Alloc: 3.748 GB
+=== BENCH: English Reasoning ===
+Assuming you meant a **35B-parameter Mixture-of-Experts (MoE)** model (as "35B" is a standard parameter count and "35B MoE" is not a recognized model), here is how a virtual-texture expert cache fits it into 3 GB of VRAM
+[BENCH_METRICS | Prefill: 75 tok @ 10.1 tok/s | Decode: 64 tok @ 5.7 tok/s | Ctx: 139]
+=== BENCH: Code Generation ===
+```python
+def is_prime(n: int) -> bool:
+    """Return True if n is a prime number, False otherwise.
+
+    Uses the 6k +/- 1 optimization: all primes > 3 are of the form 6k +/- 1,
+    so we only check divisors
+[BENCH_METRICS | Prefill: 73 tok @ 10.5 tok/s | Decode: 64 tok @ 5.2 tok/s | Ctx: 137]
+  [Global Virtual-Texture BIM Pool] Hit-Rate: 28.81% (17437 hits / 43080 misses | Read: 7.35s (14.4 GB/s) | PCIe DMA: 10.10s (10.5 GB/s))
+  [Multi-Tenant EXACT INT8 Block Store] Tier-1 RAM: 1.08 MB | Tier-2 NVMe Sidecar: 0.00 MB | Dedup: 22.5% (9/40) | Prefix Ckpt Hits: 0 | RAM hits: 0 | NVMe fetches: 0
+  [Live Memory] GPU1 CUDA Alloc: 3.748 GB | Process RAM: 0.073 GB | COMBINED ALLOC+RAM: 3.821 GB

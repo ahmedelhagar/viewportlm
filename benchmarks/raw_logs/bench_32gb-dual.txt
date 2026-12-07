@@ -1,0 +1,17 @@
+[ViewPort-LM v1.0] Profile: qwen4-35b-a3b-viewport-32gb-dual | Quality: FP16-Exact | RAM=0.386 GB
+[q4geo-rs v0.9] Mode: Full-VRAM H6 Dual-GPU CUDA-Graph + Exact FP32 Prefill (99.4% BF16!) | Core: Q4-GEO-H6 (6.25 bpw, 32.55 dB) + H6 lm_head (1.74 GB, 99.4% BF16!) | Experts: Q4-GEO-H6 Resident (25.17 GB, 32.41 dB SQNR) | KV: GPU Hot-Ring(2048) + Multi-Tenant EXACT INT8 (512 MB RAM + NVMe Sidecar + 3-Lvl BVH) | GPUs: 2-GPU Split (L0-19/L20-39)
+[q4geo-rs v0.8] Loaded ALL 40 layers in 14.48s | GPU0 CUDA Alloc: 13.439 GB | GPU1 CUDA Alloc: 13.837 GB (Total: 27.275 GB)
+=== BENCH: English Reasoning ===
+To understand how a 35B Mixture-of-Experts (MoE) model fits into 3 GB of VRAM using virtual-texture expert caching, it is necessary to distinguish between **total parameters** and **active parameters**. A 35B MoE model typically has a massive total parameter count but
+[BENCH_METRICS | Prefill: 75 tok @ 137.1 tok/s | Decode: 64 tok @ 129.2 tok/s | Ctx: 139]
+=== BENCH: Code Generation ===
+```python
+def is_prime(n: int) -> bool:
+    """Return True if n is prime, using the 6k ± 1 optimization."""
+    if n < 2:
+        return False
+    if n < 4:  # 2 and 3
+        return True
+[BENCH_METRICS | Prefill: 73 tok @ 239.1 tok/s | Decode: 64 tok @ 130.2 tok/s | Ctx: 137]
+  [Multi-Tenant EXACT INT8 Block Store] Tier-1 RAM: 1.04 MB | Tier-2 NVMe Sidecar: 0.00 MB | Dedup: 23.1% (9/39) | Prefix Ckpt Hits: 0 | RAM hits: 0 | NVMe fetches: 0
+  [Live Memory] GPU0 CUDA Alloc: 13.439 GB | GPU1 Alloc: 13.837 GB | Process RAM: 1.492 GB | COMBINED ALLOC+RAM: 28.767 GB

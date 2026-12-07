@@ -1,0 +1,15 @@
+﻿{
+  "id": "qwen4-35b-a3b-viewport-10gb-vram",
+  "display_name": "ViewPort 10GB VRAM (Profile-Exact)",
+  "target_vram_gb": 10.0,
+  "weight_pack": "h6-awq",
+  "quality_tier": "Profile-Exact",
+  "description": "10GB VRAM Viewport: 3,080 Zipf H6-AWQ experts + Exact H6 lm_head",
+  "base_model_dir": "e:\\qwen4\\models\\Qwen4-35B-A3B-Uncensored-Q4GEO",
+  "weight_dir": "e:\\qwen4\\models\\Qwen4-35B-A3B-Q4GEO-H6",
+  "ultra_2gb_core": false,
+  "bim_pool_slots": 3080,
+  "single_gpu": true,
+  "kv_ram_mb": 256,
+  "no_os_cache_default": false
+}

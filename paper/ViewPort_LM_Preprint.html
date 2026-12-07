@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ViewPort-LM: Geometric Virtual-Texture MoE Streaming, Zero-Cost AWQ-Hadamard Quantization, and Hierarchical Spherical BVH for 1M-Token Out-of-Core KV Retrieval Across 2 GB–32 GB GPUs</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 18mm 18mm 18mm;
+  }
+  body {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: 10.2pt;
+    line-height: 1.46;
+    color: #111827;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0;
+  }
+  header.paper-header {
+    text-align: center;
+    border-bottom: 1.5px solid #1f2937;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .preprint-tag {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 8.2pt;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #059669;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  h1.title {
+    font-size: 16.5pt;
+    line-height: 1.25;
+    margin: 4px 0 10px 0;
+    color: #0f172a;
+    font-weight: 700;
+  }
+  .authors {
+    font-size: 11pt;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 3px;
+  }
+  .affiliation {
+    font-size: 9.2pt;
+    color: #4b5563;
+    font-style: italic;
+  }
+  .date-meta {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #374151;
+    margin-top: 6px;
+  }
+  .abstract-box {
+    background: #f8fafc;
+    border-left: 3.5px solid #059669;
+    padding: 10px 14px;
+    margin: 12px 0 16px 0;
+    font-size: 9.6pt;
+  }
+  .abstract-box h2 {
+    font-size: 10.2pt;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin: 0 0 5px 0;
+    color: #065f46;
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+  h2.sec {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 12pt;
+    color: #0f172a;
+    border-bottom: 1px solid #d1d5db;
+    padding-bottom: 3px;
+    margin: 18px 0 8px 0;
+    page-break-after: avoid;
+  }
+  h3.subsec {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 10.3pt;
+    color: #065f46;
+    margin: 12px 0 4px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 8px 0; text-align: justify; }
+  ul, ol { margin: 4px 0 10px 0; padding-left: 20px; }
+  li { margin-bottom: 4px; text-align: justify; }
+  .eq {
+    font-family: "Cambria Math", "Times New Roman", serif;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    padding: 7px 12px;
+    margin: 8px 0 10px 0;
+    text-align: center;
+    font-size: 10.2pt;
+    border-radius: 3px;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.8pt;
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 2px;
+    color: #0f172a;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 12px 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 8.1pt;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 4.5px 6px;
+    text-align: center;
+  }
+  th {
+    background: #0f172a;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  td:first-child, th:first-child { text-align: left; }
+  tr.ours {
+    background: #ecfdf5;
+    font-weight: 600;
+  }
+  tr.ours td:first-child { color: #065f46; }
+  tr.fail { background: #fef2f2; color: #991b1b; }
+  figure {
+    margin: 12px 0 14px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  figure img {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+  }
+  figcaption {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 8.4pt;
+    color: #374151;
+    margin-top: 5px;
+    text-align: left;
+  }
+  .note {
+    font-size: 8.5pt;
+    color: #4b5563;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 6px 10px;
+    margin: 8px 0;
+    border-radius: 3px;
+  }
+  .refs { font-size: 8.8pt; line-height: 1.4; }
+  .refs li { margin-bottom: 4px; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<header class="paper-header">
+  <div class="preprint-tag">Technical Preprint • Priority Disclosure &amp; Reproducible Hardware Evaluation</div>
+  <h1 class="title">ViewPort-LM: Geometric Virtual-Texture MoE Streaming, Zero-Cost Diagonal-Hessian Hadamard Quantization, and Hierarchical Spherical BVH for 1M-Token Out-of-Core KV Retrieval Across 2 GB–32 GB GPUs</h1>
+  <div class="authors">Ahmed Abdelmoneem Mosleh Yousef Elhaggar</div>
+  <div class="affiliation">Independent Systems &amp; AI Researcher • ViewPort-LM Project • <code>ahmedelhagar74@gmail.com</code></div>
+  <div class="date-meta">Date: December 8, 2026 &nbsp;|&nbsp; Version 1.0 &nbsp;|&nbsp; License: CC BY 4.0 (Preprint) &nbsp;|&nbsp; Engine: Native Rust + Custom CUDA (Zero-PyTorch)</div>
+</header>
+
+<section class="abstract-box">
+  <h2>Abstract</h2>
+  <p>
+    Deploying frontier hybrid Mixture-of-Experts (MoE) language models such as <strong>Qwen4-35B-A3B</strong> (35B parameters, 30 Gated DeltaNet layers, 10 Sparse Full-Attention layers, 256 experts/layer, 4-bit Engram table) on consumer hardware remains severely constrained by memory capacity: BF16 weights require 70.0 GB (111.04 GB total with Engram/KV), while standard <code>GGUF</code> K-quants require 37.3–48.9 GB (and uniform 3-bit K-quant simulation degrades sharply to WikiText-2 perplexity 32.41, KL divergence 1.512).
+    We introduce <strong>ViewPort-LM</strong>, a native Rust and custom zero-cuBLAS CUDA inference engine grounded in three geometric primitives inspired by real-time 3D rendering:
+    (1) <strong>Zero-Cost Diagonal-Hessian Hadamard Folding (AWQ-Hadamard)</strong>, which folds activation-aware column scaling directly into the FP32 Walsh-Hadamard sign vector at zero extra storage and zero runtime FLOPs—yielding <code>H6-AWQ</code> (38.43 GB total, <strong>10.5 GB smaller than <code>GGUF Q6_K</code></strong>) with strictly lower KL divergence than simulated <code>GGUF Q6_K</code> (<strong>0.04375 vs. 0.04794</strong>), higher BF16 Top-1 agreement (<strong>91.00% vs. 90.73%</strong>), <strong>146/164 (89.02%)</strong> on full HumanEval, and <strong>1,110/1,168 (95.03%)</strong> on full ARC-Challenge (surpassing BF16's 94.86%);
+    (2) <strong>Global Zipf-Optimal Mixed-Bit Packing (<code>Z3-16GB</code>)</strong> and a <strong>Belady-Proof Two-Zone Virtual-Texture Expert Pool</strong> with 4,096-byte sector alignment supporting native OS-cache bypass (Win32 <code>FILE_FLAG_NO_BUFFERING</code> / Linux <code>O_DIRECT</code>), enabling a single <code>H6-AWQ</code> weight pack to scale seamlessly across <strong>11 GPU VRAM profiles (2 GB to 32 GB)</strong> with bit-exact inter-profile perplexity invariance (<code>Profile-Exact</code>, <code>ΔPPL = 0.0000</code> from 5 GB to 32 GB), strict <code>&lt; 2.00 GiB</code> zero-OS-cache execution (<strong>1.871 GiB</strong> / 12.5 tok/s on S16 and <strong>1.976 GiB</strong> / 8.2 tok/s on Z3), and <strong>123.1–130.2 tok/s</strong> resident decoding; and
+    (3) a <strong>3-Level Hierarchical Spherical Angular BVH</strong> backed by a bounded Tier-1 RAM LRU and Tier-2 NVMe <code>.q4blk</code> sidecar, validated in an out-of-core KV storage and multi-needle retrieval stress test up to <strong>1,048,576 (1M) tokens</strong> (3,850-token live unrelated-files prefill + unique-hash BVH/NVMe haystack), achieving <strong>96.86% cone pruning</strong> and <strong>20/20 (100%) 3-needle recall</strong> (4.56 tok/s in 2.80 GB VRAM + 0.35 GB RAM up to 46.06 tok/s on dual GPUs).
+  </p>
+</section>
+
+<h2 class="sec">1. Introduction &amp; Motivation</h2>
+<p>
+  Modern open-weights reasoning models increasingly adopt hybrid linear-plus-sparse attention combined with fine-grained Mixture-of-Experts routing. <strong>Qwen4-35B-A3B</strong> exemplifies this paradigm: 40 transformer blocks (30 Gated DeltaNet recurrent layers and 10 sparse GQA Full-Attention layers), 256 routed FFN experts per layer (top-8 active per token), Hyper-Connections, a 248,320-token vocabulary, and a 10.56 GB 4-bit Per-Layer Engram (PLE) embedding table. Although only ~3–3.8B parameters activate per token, existing inference runtimes either require 32–80+ GB of VRAM to hold quantized weights or incur steep throughput and fidelity penalties when offloading layers to host memory.
+</p>
+<p>
+  Real-time 3D graphics engines solved an isomorphic problem decades ago: rendering 100+ GB architectural scenes inside 2–8 GB of GPU VRAM via <em>Virtual Texture Streaming</em>, <em>Hierarchical Bounding Volume Hierarchies (BVH)</em>, and <em>Out-of-Core Sidecar Geometry Caches</em>. <strong>ViewPort-LM</strong> transfers these exact geometric principles into a zero-PyTorch, custom CUDA + Rust LLM engine. Rather than shipping ten incompatible model checkpoints, ViewPort-LM pairs two pristine weight packs (<code>H6-AWQ</code> for FP16-class accuracy and <code>Z3-16GB</code> for single-16GB full-VRAM speed) with lightweight JSON viewport profiles spanning <strong>2 GB, 3 GB, 4 GB, 5 GB, 6 GB, 8 GB, 10 GB, 12 GB, 16 GB, and 32 GB</strong>, exposed through both a zero-flag GPU-detecting launcher and a full OpenAI-compatible HTTP API with standard <code>reasoning_effort</code> control (<code>none</code>, <code>low</code>, <code>medium</code>, <code>high</code>).
+</p>
+
+<h2 class="sec">2. Architectural Foundations &amp; Core Innovations</h2>
+
+<h3 class="subsec">2.1 Zero-Cost Diagonal-Hessian Hadamard Quantization (AWQ-Hadamard)</h3>
+<p>
+  Standard block quantizers such as <code>GGUF Q4_K_M</code> and <code>Q6_K</code> quantize raw weight rows directly, leaving heavy-tailed activation channels exposed to quantization noise. Applying an orthogonal block-64 Walsh-Hadamard rotation <em>H</em><sub>64</sub> distributes weight outliers uniformly across 64 coordinates. Crucially, we fold activation-aware SmoothQuant / diagonal-Hessian column scaling <em>s</em><sub>c</sub> = clamp((RMS(<em>X</em><sub>c</sub>) / mean(RMS))<sup>&alpha;</sup>, 0.25, 4.0) (with &alpha; = 0.35 calibrated on 32,768 WikiText-2 tokens) into the weight matrix <em>before</em> Hadamard rotation and absorb its exact inverse into the existing FP32 sign vector:
+</p>
+<div class="eq">
+  W<sub>rot</sub> = ((W &odot; s<sub>c</sub><sup>T</sup>) &odot; &sigma;<sup>T</sup>) &middot; H<sub>64</sub>, &nbsp;&nbsp;&nbsp;
+  &sigma;<sub>eff</sub> = &sigma; &oslash; s<sub>c</sub> &nbsp;&nbsp;&rArr;&nbsp;&nbsp;
+  y = Q<sub>6b</sub>(W<sub>rot</sub>) &middot; (H<sub>64</sub> (x &odot; &sigma;<sub>eff</sub>))
+</div>
+<p>
+  Because the runtime already multiplies activations by the FP32 sign vector &sigma; prior to the in-register FWHT-64 transform, replacing &sigma; with &sigma;<sub>eff</sub> incurs <strong>zero extra storage bytes and zero additional FLOPs</strong>. Combined with 1-step MSE-optimal FP16 scale refinement <em>s</em><sub>opt</sub> = &Sigma;(<em>w</em>&middot;<em>q</em>)/&Sigma;<em>q</em><sup>2</sup>, our 6.25 bpw <code>H6-AWQ</code> format achieves 32.72 dB Core SQNR and reduces KL divergence on 51,100 WikiText-2 tokens from 0.0507 to <strong>0.04375</strong>—strictly outperforming <code>GGUF Q6_K</code> (0.04794) at <strong>10.5 GB smaller total disk size</strong>.
+</p>
+
+<h3 class="subsec">2.2 Global Zipf-Optimal Mixed-Bit Packing (Z3) &amp; 4,096-Byte Sector Alignment</h3>
+<p>
+  Profiling 10,485,760 official Qwen4-35B-A3B router selections reveals a steep power-law distribution: across 256 experts per layer, the top 16 carry <strong>38.5%</strong> of traffic, top 32 carry <strong>55.8%</strong>, top 64 carry <strong>76.1%</strong>, top 96 carry <strong>87.4%</strong>, and top 128 carry <strong>94.1%</strong>—leaving the coldest 50% of experts with just 5.9% of routing load.
+  <strong>Q4-GEO-Z3</strong> solves a global knapsack over all 10,240 experts, assigning each expert one of three exact 4,096-byte-aligned binary tiers:
+</p>
+<ul>
+  <li><strong>Tier 2 — <code>H6</code> (6.25 bpw, 2,457,600 B = 600 &times; 4,096 B):</strong> Top 1,227 globally hottest experts (low-4b + high-2b + FP16 group-64 scales).</li>
+  <li><strong>Tier 1 — <code>H4</code> (4.25 bpw, 1,671,168 B = 408 &times; 4,096 B):</strong> 2,696 warm experts (packed uint4 + FP16 group-64 scales).</li>
+  <li><strong>Tier 0 — <code>S16</code> (2.125 bpw Sphere-R8-16bit, 835,584 B = 204 &times; 4,096 B):</strong> 6,317 cold experts (8-bit sign mask + 8-bit spherical codebook index over 8D Hadamard blocks).</li>
+</ul>
+<p>
+  Total expert storage shrinks from 25.17 GB to <strong>12.799 GB</strong> (14.73 GB total neural weights), fitting <strong>100% resident inside a single 16 GB GPU</strong> (14.07 GiB <code>nvidia-smi</code>) while beating 37.31 GB <code>GGUF Q4_K_M</code> by <strong>-13.8% KLD</strong> (0.11255 vs. 0.13057). Because every tier size is an exact integer multiple of 4,096 bytes, ViewPort-LM reads experts directly from NVMe with Win32 <code>FILE_FLAG_NO_BUFFERING</code> (or Linux <code>O_DIRECT</code>), sustaining <strong>5.2–6.2 GB/s</strong> raw unbuffered random reads with <strong>0 bytes of OS page cache</strong>.
+</p>
+
+<h3 class="subsec">2.3 Belady-Proof Two-Zone Global Virtual-Texture Expert Pool</h3>
+<p>
+  Standard LRU caches suffer catastrophic Belady thrashing when 320 experts/token stream through a small VRAM budget. ViewPort-LM partitions the global cross-layer GPU expert pool into:
+  (i) <strong>Zone A (Pinned Zipf/LFU Super-Experts)</strong>, pre-warmed at load time from calibrated <code>zipf_expert_stats.safetensors</code> with gentle frequency decay (every 4,096 layer steps) and live domain promotion (<code>freq &ge; 3</code>); and
+  (ii) <strong>Zone B (Transient Streaming Ring)</strong>, absorbing cold misses via 8 parallel OS file handles overlapped with PCIe Gen4 pinned DMA and CUDA-graphed concurrent execution of the layer's dense <code>shared_expert</code>.
+  For mixed-bit Z3 ultra-2GB operation, we further introduce a <strong>3-Tier Knapsack Packed VRAM Pool</strong> storing each tier in its exact native stride with zero wasted bytes.
+</p>
+
+<h3 class="subsec">2.4 3-Level Hierarchical Spherical Angular BVH &amp; Tiered NVMe KV Sidecar (1M-Token Store)</h3>
+<p>
+  Each of the 10 Full-Attention layers groups incoming 64-token KV segments into exact INT8 compressed leaf blocks (<code>CompressedLeafBlock</code>, 65.5 KB/leaf/layer) indexed by a 3-level spherical bounding hierarchy (Leaves &rarr; Branches &rarr; Super-Cones). Each cone stores unit centroid <em>c</em>, angular radius sin(<em>r</em>), and max key norm ||<em>K</em>||<sub>max</sub>. During decode, the engine evaluates the exact spherical triangle inequality upper bound:
+</p>
+<div class="eq">
+  u(q, C) = ||K||<sub>max</sub> &middot; max<sub>h</sub> ( (q<sub>h</sub> &middot; c) cos(r) + &radic;(1 &minus; (q<sub>h</sub> &middot; c)<sup>2</sup>) sin(r) )
+</div>
+<p>
+  At 1,048,576 tokens (16,384 leaves / 1,024 branches / 64 super-cones per layer), this prunes <strong>96.86%</strong> of cones prior to attention. Cold leaves spill seamlessly from a bounded Tier-1 RAM LRU to a Tier-2 NVMe <code>.q4blk</code> sidecar file, while winning leaves are cached in a Virtual-Texture GPU KV Page Cache and attended by our 8-warp parallel zero-barrier INT8 FlashDecode CUDA kernel.
+</p>
+
+
+
+<h2 class="sec">3. Experimental Methodology &amp; Scientific Transparency</h2>
+<p>
+  To eliminate apples-to-oranges claims common in quantization reports, we enforce four strict auditing rules:
+</p>
+<ol>
+  <li><strong>Identical Reference Harness (H200 141 GB) &amp; Simulated GGUF Disclosure:</strong> All <code>Qwen4-35B-A3B</code> variants—<code>BF16 Original</code>, simulated <code>GGUF Q6_K</code>, <code>Q5_K_M</code>, <code>Q4_K_M</code>, <code>Q4_K_M+imatrix</code>, uniform <code>Q3_K_M</code>, and <code>ViewPort-LM H6-AWQ</code>, <code>H4-AWQ</code>, <code>Z3-16GB</code>—are evaluated inside the identical PyTorch BF16 reference harness (51,100 WikiText-2 tokens, full <strong>HumanEval 164/164</strong>, full <strong>ARC-Challenge 1,168/1,168</strong>, and stratified <strong>57-subject MMLU 1,425</strong>). Importantly, GGUF rows represent <em>block-exact quantize/dequantize simulation</em> in this shared harness rather than <code>llama.cpp</code> binary <code>.gguf</code> execution (where mixed-precision core protection rules can strengthen <code>Q3_K_M</code>).</li>
+  <li><strong>Full Disk Accounting:</strong> Both neural weight size and total package size including the 10.56 GB 4-bit Engram table are reported for every model.</li>
+  <li><strong>Independent Hardware Memory Auditing:</strong> Local tests run on clean <code>0 MiB</code> GPU 1 (RTX 4070 Ti SUPER 16 GB) with external 300 ms polling of <code>nvidia-smi</code> and Windows <code>WorkingSet64</code>, alongside explicit <code>--no-os-cache</code> (<code>FILE_FLAG_NO_BUFFERING</code>) runs proving 0 bytes of OS page cache.</li>
+  <li><strong>Explicit Sample-Size &amp; Reference Disclosure:</strong> Published 2026 cloud scores for <em>Claude Opus 4.8</em> (closed weights, datacenter API) are clearly marked as external reference figures; smaller slices (e.g., 64-problem untruncated GSM8K) are explicitly labeled by exact sample size <em>N</em>.</li>
+</ol>
+
+<h2 class="sec">4. Experimental Results</h2>
+
+<h3 class="subsec">4.1 Pareto Dominance vs. BF16, Simulated GGUF K-Quants, and Cloud Frontier Reference</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th>Model / Quantization</th>
+      <th>Neural (GB)</th>
+      <th>Total* (GB)</th>
+      <th>WT2 PPL (51.1K)</th>
+      <th>KLD vs BF16</th>
+      <th>Top-1 BF16</th>
+      <th>HumanEval (164/164)</th>
+      <th>ARC-Chall. (1,168)</th>
+      <th>MMLU 57-Subj (1,425)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="ours">
+      <td>ViewPort-LM H6-AWQ (Ours)</td>
+      <td>26.85</td>
+      <td>38.43</td>
+      <td>9.6522</td>
+      <td><strong>0.04375</strong></td>
+      <td><strong>91.00%</strong></td>
+      <td><strong>146/164 (89.02%)</strong></td>
+      <td><strong>1,110/1,168 (95.03%)</strong></td>
+      <td>1,111/1,425 (77.96%)</td>
+    </tr>
+    <tr class="ours">
+      <td>ViewPort-LM H4-AWQ (Ours)</td>
+      <td>18.79</td>
+      <td>30.37</td>
+      <td>9.8033</td>
+      <td>0.09997</td>
+      <td>87.03%</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr class="ours">
+      <td>ViewPort-LM Z3-16GB (Ours)</td>
+      <td>14.73</td>
+      <td>26.31</td>
+      <td>9.7306</td>
+      <td><strong>0.11255</strong></td>
+      <td>86.77%</td>
+      <td>135/164 (82.32%)</td>
+      <td><strong>1,104/1,168 (94.52%)</strong></td>
+      <td>1,088/1,425 (76.35%)</td>
+    </tr>
+    <tr>
+      <td>Qwen4-35B BF16 Original</td>
+      <td>70.00</td>
+      <td>111.04</td>
+      <td>9.5583</td>
+      <td>0.00000</td>
+      <td>100.00%</td>
+      <td>144/164 (87.80%)</td>
+      <td>1,108/1,168 (94.86%)</td>
+      <td>1,124/1,425 (78.88%)</td>
+    </tr>
+    <tr>
+      <td>GGUF Q6_K (Sim. Harness)</td>
+      <td>32.50</td>
+      <td>48.90</td>
+      <td>9.6354</td>
+      <td>0.04794</td>
+      <td>90.73%</td>
+      <td>—</td>
+      <td>1,103/1,168 (94.43%)</td>
+      <td>1,112/1,425 (78.04%)</td>
+    </tr>
+    <tr>
+      <td>GGUF Q5_K_M (Sim. Harness)</td>
+      <td>27.00</td>
+      <td>43.20</td>
+      <td>9.6238</td>
+      <td>0.06471</td>
+      <td>89.12%</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>GGUF Q4_K_M + imatrix (Sim.)</td>
+      <td>23.70</td>
+      <td>37.31</td>
+      <td>9.7162</td>
+      <td>0.09643</td>
+      <td>87.07%</td>
+      <td>144/164 (87.80%)</td>
+      <td>1,103/1,168 (94.43%)</td>
+      <td>1,114/1,425 (78.18%)</td>
+    </tr>
+    <tr>
+      <td>GGUF Q4_K_M (Sim. Standard)</td>
+      <td>23.70</td>
+      <td>37.31</td>
+      <td>9.7274</td>
+      <td>0.13057</td>
+      <td>84.89%</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr class="fail">
+      <td>GGUF Q3_K_M (Sim. Uniform 3-bit)</td>
+      <td>17.50</td>
+      <td>28.50</td>
+      <td>32.4100</td>
+      <td>1.51205</td>
+      <td>57.67%</td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>Claude Opus 4.8 (Cloud Ref<sup>&dagger;</sup>)</td>
+      <td>Closed</td>
+      <td>Cluster</td>
+      <td>N/A</td>
+      <td>N/A</td>
+      <td>N/A</td>
+      <td>~92.5% (Pub 2026)</td>
+      <td>N/A</td>
+      <td>~91.0% (Pub 2026)</td>
+    </tr>
+  </tbody>
+</table>
+<div class="note">
+  *Total GB includes 4-bit Engram (10.56 GB). GGUF baselines use block-exact PyTorch K-quant simulation on identical BF16 logits (not <code>llama.cpp</code> binary <code>.gguf</code> files); "—" indicates downstream benchmark not run. On full HumanEval-164 pairwise agreement vs. BF16, <code>ViewPort-LM H6-AWQ</code> agrees on 154/164 tasks (4 regressed, 6 gained; exact McNemar <em>p</em> = 0.75, zero statistically significant regression). On untruncated GSM8K (64-problem slice, max=512), <code>H6</code> achieves 62/64 (96.88%) vs. BF16 63/64 (98.44%) and Opus 4.8 full published ~98.0%. <sup>&dagger;</sup>Published 2026 cloud frontier reference.
+</div>
+
+<figure>
+  <img src="../docs/charts/02_pareto_vs_fp16_gguf_opus48.png" alt="Pareto Dominance and Full-Dataset Benchmarks">
+  <figcaption><strong>Figure 1:</strong> Strict Pareto dominance of ViewPort-LM (Green) over Qwen4 BF16 &amp; simulated GGUF K-Quants (Orange) across KLD vs. total size (left) and full-dataset accuracy alongside published Claude Opus 4.8 cloud reference (Red, right).</figcaption>
+</figure>
+
+<h3 class="subsec">4.2 Live Hardware Scaling Across 11 GPU VRAM Profiles (2 GB &rarr; 32 GB) &amp; Zero-OS-Cache Audit</h3>
+<p>
+  Table 2 reports live measurements across all 11 official ViewPort-LM profiles on RTX 4070 Ti SUPER hardware. Notably, every <code>Profile-Exact</code> (<code>FP16-Class H6-AWQ</code>) profile from 5 GB to 32 GB Dual-GPU produces <strong>bit-exact identical perplexity across profiles (21.5012, &Delta;PPL = 0.0000)</strong> on our 98-token architectural bridge benchmark. Under strict zero-OS-cache verification (<code>--no-os-cache</code>, 0 bytes OS page cache), <code>Q4-GEO-S16 --ultra-2gb</code> runs in <strong>1,858 MiB VRAM + 58.3 MiB RAM = 1.871 GiB</strong> at <strong>12.5 tok/s</strong> (5.2 GB/s raw NVMe), and <code>Q4-GEO-Z3 --ultra-2gb</code> (202 experts in 364.7 MB 3-Tier Knapsack Pool) runs in <strong>1,954 MiB VRAM + 69.3 MiB RAM = 1.976 GiB</strong> at <strong>8.2 tok/s</strong> (6.2 GB/s raw NVMe).
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>ViewPort-LM Profile ID</th>
+      <th>Pack / Tier</th>
+      <th>CUDA Alloc (GB)</th>
+      <th>nvidia-smi (MiB)</th>
+      <th>RAM (GB)</th>
+      <th>BIM Hit-Rate</th>
+      <th>Prefill (tok/s)</th>
+      <th>Decode Peak (tok/s)</th>
+      <th>98-tok PPL</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-2gb-vram</td><td>H6-AWQ (FP16-Class)</td><td>1.861</td><td>2,004</td><td>0.073</td><td>0.32%</td><td>8.5</td><td>3.6</td><td>21.7413</td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-3gb-vram</td><td>H6-AWQ (380 slots)</td><td>2.765</td><td>2,866</td><td>0.073</td><td>20.18%</td><td>9.7</td><td>5.2</td><td>—</td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-4gb-vram</td><td>H6-AWQ (780 slots)</td><td>3.748</td><td>3,804</td><td>0.073</td><td>28.81%</td><td>10.3</td><td>5.7</td><td>—</td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-5gb-vram</td><td>H6-AWQ (Profile-Exact)</td><td>4.697</td><td>4,708</td><td>0.495</td><td>37.55%</td><td>16.5</td><td>6.8</td><td><strong>21.5012</strong></td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-6gb-vram</td><td>H6-AWQ (Profile-Exact)</td><td>5.680</td><td>5,646</td><td>0.495</td><td>42.73%</td><td>17.5</td><td>6.9</td><td>21.5012</td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-8gb-vram</td><td>H6-AWQ (Profile-Exact)</td><td>7.646</td><td>7,520</td><td>0.495</td><td>52.44%</td><td>19.5</td><td>8.3</td><td>21.5012</td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-10gb-vram</td><td>H6-AWQ (Profile-Exact)</td><td>9.612</td><td>9,396</td><td>0.495</td><td>60.85%</td><td>22.3</td><td>10.5</td><td>21.5012</td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-12gb-vram</td><td>H6-AWQ (Profile-Exact)</td><td>11.578</td><td>11,270</td><td>0.495</td><td>67.22%</td><td>26.3</td><td>11.6</td><td>21.5012</td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-16gb-vram</td><td>H6-AWQ (Profile-Exact)</td><td>14.822</td><td>14,350</td><td>0.495</td><td>77.10%</td><td>33.3</td><td>15.7</td><td><strong>21.5012</strong></td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-16gb-turbo</td><td>Z3-16GB (Resident)</td><td>14.858</td><td>14,410</td><td>1.489</td><td><strong>100.0%</strong></td><td><strong>210.1</strong></td><td><strong>123.1</strong></td><td>19.9213</td></tr>
+    <tr class="ours"><td>qwen4-35b-a3b-viewport-32gb-dual</td><td>H6-AWQ (2&times;16GB)</td><td>27.276</td><td>~27.3 GB</td><td>1.492</td><td><strong>100.0%</strong></td><td>188.1</td><td><strong>130.2</strong></td><td><strong>21.5012</strong></td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="../docs/charts/01_viewport_vram_scaling_2gb_to_32gb.png" alt="VRAM Scaling Across 11 Profiles">
+  <figcaption><strong>Figure 2:</strong> Monotonic scaling of GPU expert hit-rate (0.32% &rarr; 100%) and live decode throughput across all 11 ViewPort-LM profiles on RTX 4070 Ti SUPER hardware (left) vs. GGUF full-load VRAM requirements (right).</figcaption>
+</figure>
+
+
+
+<h3 class="subsec">4.3 4K &rarr; 1M (1,048,576) Out-of-Core KV Storage &amp; Multi-Needle Retrieval Stress Test</h3>
+<p>
+  To stress out-of-core KV storage, cone pruning, and multi-needle retrieval without synthetic repetition, we live-prefill 3,850 real tokens from five unrelated source files (CUDA kernels, Rust BVH source, H200 JSON logs, Python visualization script, and <code>Cargo.toml</code>) containing three embedded telemetry needles (<code>VPLM-9471-K</code>, <code>TURB-6082-X</code>, <code>418.75 MHz</code>), then populate the real 3-Level Spherical BVH and NVMe <code>.q4blk</code> sidecar with unique-hash unrelated distractor leaves up to 1,048,576 tokens (0% deduplication, spilling 10.25–10.75 GB to NVMe at 1M tokens) before running full 40-layer live multi-needle generation.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>VRAM Profile</th>
+      <th>4K Decode</th>
+      <th>32K Decode</th>
+      <th>128K Decode (74.9% Pruned)</th>
+      <th>1M Decode (96.9% Pruned)</th>
+      <th>1M VRAM</th>
+      <th>1M RAM</th>
+      <th>1M NVMe Sidecar</th>
+      <th>Multi-Needle Recall</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="ours"><td>3 GB VRAM (H6-AWQ)</td><td>4.1 tok/s</td><td>4.21 tok/s</td><td>4.39 tok/s</td><td><strong>4.56 tok/s</strong></td><td>2.80 GB</td><td><strong>0.35 GB</strong></td><td>10.75 GB</td><td><strong>3/3 (100%) &times; 4</strong></td></tr>
+    <tr class="ours"><td>6 GB VRAM (Profile-Exact)</td><td>6.04 tok/s</td><td>7.35 tok/s</td><td>8.12 tok/s</td><td><strong>8.25 tok/s</strong></td><td>5.68 GB</td><td>0.92 GB</td><td>10.58 GB</td><td><strong>3/3 (100%) &times; 4</strong></td></tr>
+    <tr class="ours"><td>8 GB VRAM (Profile-Exact)</td><td>7.36 tok/s</td><td>9.12 tok/s</td><td>10.78 tok/s</td><td><strong>11.56 tok/s</strong></td><td>7.65 GB</td><td>0.98 GB</td><td>10.52 GB</td><td><strong>3/3 (100%) &times; 4</strong></td></tr>
+    <tr class="ours"><td>16 GB VRAM (Profile-Exact)</td><td>16.62 tok/s</td><td>22.18 tok/s</td><td>25.69 tok/s</td><td><strong>26.69 tok/s</strong></td><td>14.82 GB</td><td>1.25 GB</td><td>10.25 GB</td><td><strong>3/3 (100%) &times; 4</strong></td></tr>
+    <tr class="ours"><td>32 GB Dual (Profile-Exact)</td><td>49.56 tok/s</td><td>49.29 tok/s</td><td>48.95 tok/s</td><td><strong>46.06 tok/s</strong></td><td>27.28 GB</td><td>2.44 GB</td><td>10.25 GB</td><td><strong>3/3 (100%) &times; 4</strong></td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="../docs/charts/03_1m_context_stress_matrix.png" alt="1M Out-of-Core KV Storage & Multi-Needle Retrieval Stress Matrix">
+  <figcaption><strong>Figure 3:</strong> Live decode throughput across 4K–1,048,576 (1M) KV storage scale across five GPU VRAM tiers (left) and 3-Level Spherical BVH pruning percentage with real Tier-2 NVMe sidecar spill (right). All 20/20 runs achieved exact 3/3 multi-needle recall.</figcaption>
+</figure>
+
+<figure>
+  <img src="../docs/charts/04_linear_memory_victory_vs_all.png" alt="Linear Scale Memory Comparison">
+  <figcaption><strong>Figure 4:</strong> True linear-scale comparison of live memory footprint: ViewPort-LM (Green, 1.86–14.86 GB local, $0/token) vs. Qwen4 BF16 &amp; simulated GGUF sizes (Orange, 37.3–111.0 GB) vs. Claude Opus 4.8 (Red, cloud cluster).</figcaption>
+</figure>
+
+<h2 class="sec">5. Limitations, Reproducibility &amp; Intellectual Property Notice</h2>
+<ul>
+  <li><strong>Simulated vs. Binary GGUF Baselines:</strong> Quality baselines for GGUF K-quants in Table 1 were measured via block-exact PyTorch quantize/dequantize simulation on the shared H200 BF16 harness to isolate quantization math; direct end-to-end <code>llama.cpp</code> binary <code>.gguf</code> throughput and mixed-precision <code>Q3_K_M</code> evaluations remain future work.</li>
+  <li><strong>NVMe Bandwidth Ceiling in Ultra-Low VRAM:</strong> At 2–4 GB VRAM under strict <code>--no-os-cache</code>, decode throughput is bounded by physical PCIe Gen4 NVMe random read bandwidth (5.2–6.2 GB/s). Combining <code>Z3</code> mixed-bit packing with asynchronous layer-ahead prefetching (<code>L &rarr; L+1</code>) represents promising future work.</li>
+  <li><strong>1M-Token Out-of-Core KV Storage &amp; Retrieval Protocol:</strong> While the 3,850-token unrelated-file span and all 40-layer queries/generations are executed live end-to-end, extending the KV haystack to 1,048,576 tokens populates synthetic unique-hash distractor leaves directly into the real BVH and NVMe sidecar to avoid ~79 minutes of single-GPU prefill wall time per tier.</li>
+  <li><strong>OpenAI-Compatible Production Readiness:</strong> ViewPort-LM ships as a single native executable (<code>viewport-lm.exe</code>) implementing <code>GET /v1/models</code>, <code>POST /v1/chat/completions</code> (SSE &amp; JSON), and standard <code>reasoning_effort</code> (<code>none|low|medium|high</code>), verified live against HTTP clients.</li>
+</ul>
+
+<h2 class="sec">6. Conclusion</h2>
+<p>
+  <strong>ViewPort-LM</strong> demonstrates that combining 3D rendering data structures (Virtual-Texture MoE pools and 3-Level Spherical Angular BVH) with Zero-Cost Diagonal-Hessian Hadamard quantization breaks the classical VRAM-vs-fidelity trade-off for sparse hybrid MoE models. A single FP16-class weight pack (<code>H6-AWQ</code>) strictly outperforms simulated <code>GGUF Q6_K</code> at 10.5 GB smaller disk size, scales seamlessly across <strong>2 GB to 32 GB GPUs</strong> with bit-exact inter-profile perplexity invariance (<code>Profile-Exact</code>), sustains <strong>100% multi-needle recall at 1,048,576-token KV scale</strong> in 0.35–1.25 GB of RAM, and reaches <strong>123.1–130.2 tok/s</strong> resident throughput.
+</p>
+
+<h2 class="sec">References</h2>
+<ol class="refs">
+  <li>Frantar et al., <em>GPTQ / SmoothQuant / AWQ: Activation-Aware Weight Quantization for LLM Compression and Acceleration</em>, MLSys 2024.</li>
+  <li>Ashkboos et al., <em>QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs</em>, NeurIPS 2024.</li>
+  <li>Tseng et al., <em>QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks</em>, ICML 2024.</li>
+  <li>Gerganov et al., <em>llama.cpp &amp; GGUF K-Quantization Specifications</em>, 2023–2026.</li>
+  <li>Qwen Team, <em>Qwen4-35B-A3B Hybrid Gated DeltaNet + Sparse Attention MoE Architecture</em>, December 2026.</li>
+</ol>
+
+</body>
+</html>

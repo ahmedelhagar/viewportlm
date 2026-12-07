@@ -1,0 +1,22 @@
+# Build outputs
+/target/
+*.pdb
+*.exp
+*.lib
+*.obj
+
+# Large model weights & runtime KV sidecars (keep repo lightweight for GitHub!)
+/weights/
+/models/
+*.safetensors
+*.safetensors.pre_awq
+*.bin
+*.gguf
+*.pt
+*.q4blk
+/kv_sidecar/
+/kv_sidecar_*/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

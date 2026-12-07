@@ -1,0 +1,15 @@
+﻿{
+  "id": "qwen4-35b-a3b-viewport-32gb-dual",
+  "display_name": "ViewPort 32GB Dual-GPU (FP16)",
+  "target_vram_gb": 32.0,
+  "weight_pack": "h6-awq",
+  "quality_tier": "Profile-Exact",
+  "description": "32GB Dual-GPU 100% Resident H6-AWQ (126 tok/s, DeltaPPL=0.0000)",
+  "base_model_dir": "e:\\qwen4\\models\\Qwen4-35B-A3B-Uncensored-Q4GEO",
+  "weight_dir": "e:\\qwen4\\models\\Qwen4-35B-A3B-Q4GEO-H6",
+  "ultra_2gb_core": false,
+  "bim_pool_slots": null,
+  "single_gpu": false,
+  "kv_ram_mb": 512,
+  "no_os_cache_default": false
+}

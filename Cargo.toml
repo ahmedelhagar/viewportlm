@@ -1,0 +1,22 @@
+[package]
+name = "viewport-lm"
+version = "1.0.0"
+edition = "2021"
+description = "ViewPort-LM: Geometric Virtual-Texture MoE & 3-Level Spherical BVH Inference Engine (2GB-32GB VRAM, FP16-Class Quality, 1M Context, OpenAI-Compatible API)"
+
+[[bin]]
+name = "viewport-lm"
+path = "src/main.rs"
+
+[dependencies]
+safetensors = "0.4"
+memmap2 = "0.9"
+half = "2.4"
+rayon = "1.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
