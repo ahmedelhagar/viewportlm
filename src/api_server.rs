@@ -27,8 +27,8 @@ impl ReasoningEffort {
     pub fn from_str(s: &str) -> Self {
         match s.trim().to_lowercase().as_str() {
             "none" | "off" | "0" | "instant" => Self::None,
-            "low" | "fast" | "1" => Self::Low,
-            "high" | "max" | "deep" | "3" => Self::High,
+            "low" | "fast" | "minimal" | "1" => Self::Low,
+            "high" | "xhigh" | "max" | "deep" | "3" => Self::High,
             _ => Self::Medium,
         }
     }
@@ -96,6 +96,8 @@ struct ChatCompletionRequest {
     stream: Option<bool>,
     #[serde(default)]
     reasoning_effort: Option<String>,
+    #[serde(default)]
+    chat_template_kwargs: Option<serde_json::Value>,
     #[serde(default)]
     stop: Option<serde_json::Value>,
 }
@@ -256,8 +258,18 @@ pub fn serve_openai_api(
             let chat_id = format!("chatcmpl-vplm-{}-{}", unix_now(), req_counter);
             let created = unix_now();
             let model_name = req.model.clone().unwrap_or_else(|| active_profile.id.clone());
-            let effort = req.reasoning_effort.as_deref().map(ReasoningEffort::from_str).unwrap_or(default_effort);
-            let max_tokens = req.max_completion_tokens.or(req.max_tokens).unwrap_or(1024).clamp(1, 16384);
+            let kw_effort = req
+                .chat_template_kwargs
+                .as_ref()
+                .and_then(|v| v.get("reasoning_effort"))
+                .and_then(|v| v.as_str());
+            let effort = req
+                .reasoning_effort
+                .as_deref()
+                .or(kw_effort)
+                .map(ReasoningEffort::from_str)
+                .unwrap_or(default_effort);
+            let max_tokens = req.max_completion_tokens.or(req.max_tokens).unwrap_or(8192).clamp(1, 32768);
             let temperature = req.temperature.unwrap_or(0.0);
             let top_p = req.top_p.unwrap_or(0.95);
             let do_stream = req.stream.unwrap_or(false);
