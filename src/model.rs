@@ -3156,7 +3156,7 @@ impl Q4GeoModel {
         self.hot_tokens.push(tok_id);
         self.pos += 1;
         self.d_pos_synced = self.pos;
-        if (self.pos as usize) >= HOT_RING_CAP {
+        if (self.pos as usize) >= self.hot_ring_cap {
             self.sync_hot_ring_to_mt(true);
         }
     }
@@ -3198,7 +3198,7 @@ impl Q4GeoModel {
                 let fa_layer = &self.layers[fa_l];
                 Self::run_hc_vec(dev, &fa_layer.attn_hc, sc);
                 if let AttnBlock::FullAttn(fa) = &fa_layer.attn {
-                    Self::emit_fa_proj_dpos(dev, fa, sc, false, HOT_RING_CAP as i32);
+                    Self::emit_fa_proj_dpos(dev, fa, sc, false, self.hot_ring_cap as i32);
                 }
                 let exec = unsafe { q4_graph_end(dev) };
                 assert!(!exec.is_null(), "q4_graph_end(pre_fa) failed");
@@ -3233,7 +3233,7 @@ impl Q4GeoModel {
                     Self::run_linear_vec(dev, &fa.o_proj, sc.att_out.as_f32(), sc.block_out.as_f32_mut(), sc.rot_tmp.as_f32_mut());
                 }
                 Self::emit_resident_mlp_decode(dev, fa_layer, cb_ptr, self.s16_cb_scale, sc);
-                if fa_l == 19 || fa_l == 39 {
+                if (self.use_multi && fa_l == 19) || fa_l == 39 {
                     unsafe { q4_inc_i64(dev, sc.d_pos.as_i64_mut()); }
                 }
                 let exec = unsafe { q4_graph_end(dev) };
@@ -3411,7 +3411,7 @@ impl Q4GeoModel {
                 } else {
                     Self::run_hc_vec(dev, &self.layers[l].attn_hc, &self.scratch0);
                     if let AttnBlock::FullAttn(fa) = &mut self.layers[l].attn {
-                        Self::emit_fa_proj_dpos(dev, fa, &self.scratch0, false, HOT_RING_CAP as i32);
+                        Self::emit_fa_proj_dpos(dev, fa, &self.scratch0, false, self.hot_ring_cap as i32);
                         let mut k512 = [0.0f32; 512];
                         let mut v512 = [0.0f32; 512];
                         let mut kidx = [0.0f32; 128];
@@ -5679,20 +5679,84 @@ impl Q4GeoModel {
 
     /// Fast temperature + top-p sampling from the last computed GPU logits (greedy if temperature <= 0.05).
     pub fn sample_from_last_logits(&self, temperature: f32, top_p: f32, rng: &mut u64) -> i32 {
+        self.sample_from_last_logits_penalized(temperature, top_p, 64, 0.0, 1.0, &[], rng)
+    }
+
+    /// Official Qwen4 sampling: temperature + top-k + top-p + mild presence/repetition penalties on recent generated tokens.
+    pub fn sample_from_last_logits_penalized(
+        &self,
+        temperature: f32,
+        top_p: f32,
+        top_k: usize,
+        presence_penalty: f32,
+        repetition_penalty: f32,
+        recent_toks: &[i32],
+        rng: &mut u64,
+    ) -> i32 {
         let sc = if self.use_multi { self.scratch1.as_ref().unwrap() } else { &self.scratch0 };
-        if temperature <= 0.05 {
+        let apply_pen = !recent_toks.is_empty() && (presence_penalty > 1e-4 || (repetition_penalty - 1.0).abs() > 1e-4);
+        if temperature <= 0.05 && !apply_pen {
             let mut arg = [0i32; 1];
             sc.argmax_idx.download_slice(&mut arg);
             return arg[0];
         }
-        let mut logits = vec![0.0f32; self.lm_head_vocab as usize];
+        let vocab_len = self.lm_head_vocab as usize;
+        let mut logits = vec![0.0f32; vocab_len];
         sc.logits.download_slice(&mut logits);
-        let inv_t = 1.0 / temperature.max(0.05);
-        let mut max_v = f32::NEG_INFINITY;
-        for &v in &logits {
-            if v > max_v { max_v = v; }
+
+        // Optional hot-ID remap table (when lm_head is vocabulary-pruned)
+        let hot_ids_vec: Option<Vec<i32>> = self.lm_head_hot_ids.as_ref().map(|h| {
+            let mut ids = vec![0i32; vocab_len];
+            h.download_slice(&mut ids);
+            ids
+        });
+
+        // Apply mild presence/repetition penalty on recent generated tokens (NEVER penalize EOS/special control tokens!)
+        if apply_pen {
+            let window = if recent_toks.len() > 256 { &recent_toks[recent_toks.len() - 256..] } else { recent_toks };
+            let mut seen: Vec<i32> = window.iter().copied().filter(|&t| t >= 0 && t < 248040).collect();
+            seen.sort_unstable();
+            seen.dedup();
+            let rep = repetition_penalty.clamp(1.0, 1.5);
+            let pres = presence_penalty.clamp(0.0, 2.0);
+            if let Some(ref ids) = hot_ids_vec {
+                for (slot, &tid) in ids.iter().enumerate() {
+                    if seen.binary_search(&tid).is_ok() {
+                        let v = &mut logits[slot];
+                        if rep > 1.0 {
+                            if *v > 0.0 { *v /= rep; } else { *v *= rep; }
+                        }
+                        if pres > 0.0 { *v -= pres; }
+                    }
+                }
+            } else {
+                for &tid in &seen {
+                    let idx = tid as usize;
+                    if idx < vocab_len {
+                        let v = &mut logits[idx];
+                        if rep > 1.0 {
+                            if *v > 0.0 { *v /= rep; } else { *v *= rep; }
+                        }
+                        if pres > 0.0 { *v -= pres; }
+                    }
+                }
+            }
         }
-        // Keep top-64 candidates for blazing-fast exact nucleus sampling (<0.4 ms CPU)
+
+        let mut max_idx = 0usize;
+        let mut max_v = f32::NEG_INFINITY;
+        for (i, &v) in logits.iter().enumerate() {
+            if v > max_v {
+                max_v = v;
+                max_idx = i;
+            }
+        }
+        if temperature <= 0.05 {
+            return hot_ids_vec.as_ref().map(|ids| ids[max_idx]).unwrap_or(max_idx as i32);
+        }
+
+        let inv_t = 1.0 / temperature.max(0.05);
+        let k_limit = if top_k == 0 { 64 } else { top_k.min(256) };
         let mut top: Vec<(usize, f32)> = logits
             .iter()
             .enumerate()
@@ -5700,12 +5764,10 @@ impl Q4GeoModel {
             .map(|(i, &v)| (i, ((v - max_v) * inv_t).exp()))
             .collect();
         if top.is_empty() {
-            let mut arg = [0i32; 1];
-            sc.argmax_idx.download_slice(&mut arg);
-            return arg[0];
+            return hot_ids_vec.as_ref().map(|ids| ids[max_idx]).unwrap_or(max_idx as i32);
         }
         top.sort_by(|a, b| b.1.total_cmp(&a.1));
-        if top.len() > 64 { top.truncate(64); }
+        if top.len() > k_limit { top.truncate(k_limit); }
         let sum_all: f32 = top.iter().map(|x| x.1).sum();
         let cutoff = top_p.clamp(0.05, 1.0) * sum_all;
         let mut cum = 0.0f32;
@@ -5732,9 +5794,7 @@ impl Q4GeoModel {
                 break;
             }
         }
-        if let Some(hot_ids) = &self.lm_head_hot_ids {
-            let mut ids = vec![0i32; self.lm_head_vocab as usize];
-            hot_ids.download_slice(&mut ids);
+        if let Some(ref ids) = hot_ids_vec {
             return ids[chosen];
         }
         chosen as i32
