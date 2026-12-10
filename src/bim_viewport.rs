@@ -476,6 +476,22 @@ impl GlobalBimPool {
                     .open(packed_path)
                     .expect("GlobalBimPool FILE_FLAG_NO_BUFFERING open failed");
             }
+            #[cfg(target_os = "macos")]
+            if no_os_cache {
+                use std::os::unix::io::AsRawFd;
+                let f = File::open(packed_path).expect("GlobalBimPool requires packed BIM expert file");
+                extern "C" { fn fcntl(fd: i32, cmd: i32, ...) -> i32; }
+                unsafe { fcntl(f.as_raw_fd(), 48 /* F_NOCACHE */, 1); }
+                return f;
+            }
+            #[cfg(target_os = "linux")]
+            if no_os_cache {
+                use std::os::unix::fs::OpenOptionsExt;
+                // O_DIRECT (0x4000 on x86_64/aarch64 Linux): 100% OS Page-Cache bypass!
+                if let Ok(f) = std::fs::OpenOptions::new().read(true).custom_flags(0x4000).open(packed_path) {
+                    return f;
+                }
+            }
             File::open(packed_path).expect("GlobalBimPool requires packed BIM expert file")
         };
         let files: Vec<File> = (0..8).map(|_| open_one()).collect();
@@ -620,6 +636,22 @@ impl GlobalBimPool {
                     .custom_flags(0x2000_0000)
                     .open(packed_path)
                     .expect("GlobalBimPool FILE_FLAG_NO_BUFFERING open failed");
+            }
+            #[cfg(target_os = "macos")]
+            if no_os_cache {
+                use std::os::unix::io::AsRawFd;
+                let f = File::open(packed_path).expect("GlobalBimPool requires packed BIM expert file");
+                extern "C" { fn fcntl(fd: i32, cmd: i32, ...) -> i32; }
+                unsafe { fcntl(f.as_raw_fd(), 48 /* F_NOCACHE */, 1); }
+                return f;
+            }
+            #[cfg(target_os = "linux")]
+            if no_os_cache {
+                use std::os::unix::fs::OpenOptionsExt;
+                // O_DIRECT (0x4000 on x86_64/aarch64 Linux): 100% OS Page-Cache bypass!
+                if let Ok(f) = std::fs::OpenOptions::new().read(true).custom_flags(0x4000).open(packed_path) {
+                    return f;
+                }
             }
             File::open(packed_path).expect("GlobalBimPool requires packed BIM expert file")
         };

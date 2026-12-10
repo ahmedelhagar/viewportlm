@@ -1,0 +1,15 @@
+{
+  "id": "qwen4-35b-a3b-viewport-2gb-z3",
+  "display_name": "Lab 2GB Z3 Mixed-Bit + NVMe-Amortized Spec",
+  "target_vram_gb": 2.0,
+  "weight_pack": "z3",
+  "quality_tier": "Z3-2GB",
+  "description": "Secret Lab Ultra-2GB Z3 (3-Tier Knapsack + NVMe-Amortized Batched Verify)",
+  "base_model_dir": "e:\\qwen4\\models\\Qwen4-35B-A3B-Uncensored-Q4GEO",
+  "weight_dir": "e:\\qwen4\\models\\Qwen4-35B-A3B-Q4GEO-Z3",
+  "ultra_2gb_core": true,
+  "bim_pool_slots": 202,
+  "single_gpu": true,
+  "kv_ram_mb": 8,
+  "no_os_cache_default": false
+}

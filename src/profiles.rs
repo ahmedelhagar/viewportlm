@@ -1,4 +1,4 @@
-//! ViewPort-LM Profiles & Automatic GPU VRAM Discovery (Plug, Choose & Play!)
+//! ViewPort-LM Profiles & Automatic GPU VRAM Discovery (Plug, Choose & Play across Windows, macOS M1-M5, and Linux!)
 use crate::cuda_ffi::{q4_device_count, q4_device_vram_info};
 use crate::model::Q4GeoConfig;
 use serde::{Deserialize, Serialize};
@@ -91,15 +91,15 @@ pub fn load_all_profiles(dir: &Path) -> Vec<ViewPortProfile> {
 
 pub fn resolve_profile(profiles: &[ViewPortProfile], query: &str) -> Option<ViewPortProfile> {
     let q = query.trim().to_lowercase();
-    // Exact id match
     if let Some(p) = profiles.iter().find(|p| p.id.to_lowercase() == q) {
         return Some(p.clone());
     }
-    // Shorthand like "2gb", "3gb", "6gb", "8gb", "12gb", "16gb", "16gb-turbo", "32gb"
     let alias = if q == "32gb" || q == "dual" {
         "qwen4-35b-a3b-viewport-32gb-dual".to_string()
     } else if q == "16gb-turbo" || q == "z3" || q == "turbo" {
         "qwen4-35b-a3b-viewport-16gb-turbo".to_string()
+    } else if q == "2gb-z3" {
+        "qwen4-35b-a3b-viewport-2gb-z3".to_string()
     } else if q.ends_with("gb") {
         format!("qwen4-35b-a3b-viewport-{}-vram", q)
     } else {
@@ -111,28 +111,146 @@ pub fn resolve_profile(profiles: &[ViewPortProfile], query: &str) -> Option<View
     profiles.iter().find(|p| p.id.to_lowercase().contains(&q)).cloned()
 }
 
+fn user_home_dir() -> Option<PathBuf> {
+    std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .ok()
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+}
+
+pub fn resolve_portable_dir(raw: &str, subdir: &str) -> PathBuf {
+    // 1) Explicit env override (`VIEWPORT_MODELS_DIR`)
+    if let Ok(root) = std::env::var("VIEWPORT_MODELS_DIR") {
+        let c = PathBuf::from(&root).join(subdir);
+        if c.is_dir() { return c; }
+    }
+    // 2) Working-directory relative (Plug & Play next to repo or weights folder!)
+    let rel_candidates = [
+        PathBuf::from("models/viewportlm").join(subdir),
+        PathBuf::from("models").join(subdir),
+        PathBuf::from(subdir),
+        PathBuf::from("../models/viewportlm").join(subdir),
+        PathBuf::from("../models").join(subdir),
+    ];
+    for c in &rel_candidates {
+        if c.is_dir() { return c.clone(); }
+    }
+    // 3) Executable-relative (works even when launched from Finder/Explorer or any cwd!)
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            for base in [Some(dir), dir.parent(), dir.parent().and_then(|p| p.parent())] {
+                if let Some(b) = base {
+                    for sub in ["models/viewportlm", "models", ""] {
+                        let c = if sub.is_empty() { b.join(subdir) } else { b.join(sub).join(subdir) };
+                        if c.is_dir() { return c; }
+                    }
+                }
+            }
+        }
+    }
+    // 4) User home directory (`$HOME` on macOS/Linux, `%USERPROFILE%` on Windows)
+    if let Some(home) = user_home_dir() {
+        for rel in [
+            "viewportlm/models",
+            "models/viewportlm",
+            "ViewPort-LM/models",
+            "viewporttesting/models/viewportlm",
+        ] {
+            let c = home.join(rel).join(subdir);
+            if c.is_dir() { return c; }
+        }
+    }
+    // 5) Fallback to profile JSON's raw path (e.g. legacy Windows `e:\qwen4\models\...`)
+    let p = PathBuf::from(raw);
+    if p.is_dir() { return p; }
+    PathBuf::from("models/viewportlm").join(subdir)
+}
+
+/// Optionally auto-discovers a packed Qwen3.5 INT8 drafter (`0.8B` preferred for monotonic speed!) if present on disk.
+pub fn auto_find_draft_model() -> Option<PathBuf> {
+    let filenames = [
+        "Qwen3.5-0.8B/qwen35_08b_int8.safetensors",
+        "Qwen3.5-0.8B/qwen35_0.8B_int8.safetensors",
+        "draft/qwen35_08b_int8.safetensors",
+        "qwen35_08b_int8.safetensors",
+    ];
+    let mut roots: Vec<PathBuf> = vec![
+        PathBuf::from("models"),
+        PathBuf::from("../models"),
+    ];
+    if let Ok(v) = std::env::var("VIEWPORT_MODELS_DIR") {
+        let p = PathBuf::from(v);
+        roots.push(p.clone());
+        if let Some(parent) = p.parent() { roots.push(parent.to_path_buf()); }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            roots.push(dir.join("models"));
+            if let Some(p) = dir.parent() { roots.push(p.join("models")); }
+        }
+    }
+    if let Some(home) = user_home_dir() {
+        roots.push(home.join("models"));
+        roots.push(home.join("viewportlm/models"));
+        roots.push(home.join("viewporttesting/models"));
+    }
+    for r in roots {
+        for fnm in &filenames {
+            let c = r.join(fnm);
+            if c.is_file() { return Some(c); }
+        }
+    }
+    None
+}
+
+fn profile_weights_present(p: &ViewPortProfile) -> bool {
+    let sub = if p.weight_pack == "z3" { "z3-16gb" } else { "h6-awq" };
+    let wdir = resolve_portable_dir(&p.weight_dir, sub);
+    if p.weight_pack == "z3" {
+        wdir.join("experts_z3_packed.bin").is_file()
+    } else {
+        wdir.join("experts_h6_packed.bin").is_file() || wdir.join("core_h6.safetensors").is_file()
+    }
+}
+
 pub fn recommend_profile_index(profiles: &[ViewPortProfile], gpus: &[DetectedGpu]) -> usize {
     if profiles.is_empty() || gpus.is_empty() { return 0; }
     let total_vram: f64 = gpus.iter().map(|g| g.total_gb).sum();
     let max_single: f64 = gpus.iter().map(|g| g.total_gb).fold(0.0, f64::max);
-    // If >=2 GPUs with >=28 GiB total, recommend 32GB Dual FP16-Exact; else highest H6-AWQ profile fitting single GPU!
-    if gpus.len() >= 2 && total_vram >= 28.0 {
+
+    let has_z3 = profiles.iter().any(|p| p.weight_pack == "z3" && profile_weights_present(p));
+    let has_h6 = profiles.iter().any(|p| p.weight_pack != "z3" && profile_weights_present(p));
+
+    // 1) Dual-GPU >= 28 GiB with H6-AWQ weights -> 32GB Dual FP16-Exact (130 tok/s)!
+    if gpus.len() >= 2 && total_vram >= 28.0 && (has_h6 || !has_z3) {
         if let Some(idx) = profiles.iter().position(|p| p.id.contains("32gb-dual")) {
             return idx;
         }
     }
-    let mut best = 0usize;
-    for (i, p) in profiles.iter().enumerate() {
-        if p.single_gpu && p.target_vram_gb <= max_single + 0.5 {
-            best = i;
+    // 2) Single GPU >= 15.5 GiB (RTX 16GB+, H100, or Apple Silicon 24GB+ Unified) -> 16GB-Turbo Z3 (100-123+ tok/s 100% resident)!
+    if max_single >= 15.5 && (has_z3 || !has_h6) {
+        if let Some(idx) = profiles.iter().position(|p| p.id.contains("16gb-turbo")) {
+            return idx;
         }
     }
-    best
+    // 3) Otherwise pick highest single-GPU profile fitting available VRAM whose weights exist (or highest fitting overall)
+    let mut best_present: Option<usize> = None;
+    let mut best_any = 0usize;
+    for (i, p) in profiles.iter().enumerate() {
+        if p.single_gpu && p.target_vram_gb <= max_single + 0.5 {
+            best_any = i;
+            if profile_weights_present(p) {
+                best_present = Some(i);
+            }
+        }
+    }
+    best_present.unwrap_or(best_any)
 }
 
 pub fn profile_to_config(p: &ViewPortProfile, gpu_id: i32, no_os_cache_override: Option<bool>) -> Q4GeoConfig {
     let mut cfg = Q4GeoConfig::default();
-    cfg.model_dir = PathBuf::from(&p.base_model_dir);
+    cfg.model_dir = resolve_portable_dir(&p.base_model_dir, "base");
     cfg.gpu_id = gpu_id;
     cfg.single_gpu = p.single_gpu;
     cfg.ultra_2gb = p.ultra_2gb_core;
@@ -140,9 +258,15 @@ pub fn profile_to_config(p: &ViewPortProfile, gpu_id: i32, no_os_cache_override:
     cfg.use_mt_kv = true;
     cfg.kv_ram_mb_total = p.kv_ram_mb;
     cfg.no_os_cache = no_os_cache_override.unwrap_or(p.no_os_cache_default);
-    cfg.sidecar_dir = PathBuf::from(format!(r"e:\ViewPort-LM\kv_sidecar_{}", p.id));
+    let win_root = PathBuf::from(r"e:\ViewPort-LM");
+    cfg.sidecar_dir = if win_root.exists() {
+        win_root.join(format!("kv_sidecar_{}", p.id))
+    } else {
+        std::env::temp_dir().join(format!("viewport_kv_sidecar_{}", p.id))
+    };
 
-    let wdir = PathBuf::from(&p.weight_dir);
+    let pack_subdir = if p.weight_pack == "z3" { "z3-16gb" } else { "h6-awq" };
+    let wdir = resolve_portable_dir(&p.weight_dir, pack_subdir);
     if p.weight_pack == "z3" {
         cfg.z3_dir = Some(wdir.clone());
     } else {

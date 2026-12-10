@@ -1,7 +1,8 @@
 //! Safe Rust FFI bindings to our zero-PyTorch CUDA kernel library (`cuda/q4geo_kernels.cu`).
 use std::ffi::c_void;
 
-#[link(name = "q4geo_cuda", kind = "static")]
+#[cfg_attr(target_os = "macos", link(name = "q4geo_metal", kind = "static"))]
+#[cfg_attr(not(target_os = "macos"), link(name = "q4geo_cuda", kind = "static"))]
 extern "C" {
     pub fn q4_device_count() -> i32;
     pub fn q4_device_vram_info(
@@ -24,6 +25,12 @@ extern "C" {
     pub fn q4_alloc_total_bytes(dev: i32) -> usize;
 
     pub fn q4_int8_gemv(dev: i32, w_q: *const i8, w_s: *const u16, x: *const f32, out: *mut f32, o: i32, i: i32);
+    pub fn q4_int8_gemv_dp4a(dev: i32, w_q: *const i8, w_s: *const u16, x: *const f32, out: *mut f32, o: i32, i: i32);
+    pub fn q4_int8_gemv_dp4a_add(dev: i32, w_q: *const i8, w_s: *const u16, x: *const f32, out: *mut f32, o: i32, i: i32);
+    pub fn q4_int8_gemv_dp4a_dual_silu_mul(
+        dev: i32, wg_q: *const i8, wg_s: *const u16, wu_q: *const i8, wu_s: *const u16,
+        x: *const f32, out: *mut f32, o: i32, i: i32,
+    );
     pub fn q4_bf16_gemv(dev: i32, w_bf16: *const u16, x: *const f32, out: *mut f32, o: i32, i: i32);
     pub fn q4_grouped_rmsnorm(dev: i32, x: *const f32, w: *const u16, out: *mut f32, g: i32, d: i32, eps: f32);
     pub fn q4_silu_scale_inplace(dev: i32, x: *mut f32, n: i32, scale: f32);
@@ -252,6 +259,23 @@ extern "C" {
     pub fn q4_int8_gemm_batch(
         dev: i32, w_q: *const i8, w_s: *const u16, x: *const f32, out: *mut f32, b: i32, o: i32, i: i32,
     );
+    #[cfg(target_os = "macos")]
+    pub fn q4_int4_gemv(
+        dev: i32, w_q: *const u32, w_s: *const u16, x: *const f32, out: *mut f32, o: i32, i: i32,
+    );
+    #[cfg(target_os = "macos")]
+    pub fn q4_int4_gemv_add(
+        dev: i32, w_q: *const u32, w_s: *const u16, x: *const f32, out: *mut f32, o: i32, i: i32,
+    );
+    #[cfg(target_os = "macos")]
+    pub fn q4_int4_gemv_dual_silu_mul(
+        dev: i32, wg_q: *const u32, wg_s: *const u16, wu_q: *const u32, wu_s: *const u16,
+        x: *const f32, out: *mut f32, o: i32, i: i32,
+    );
+    #[cfg(target_os = "macos")]
+    pub fn q4_int4_gemm_batch(
+        dev: i32, w_q: *const u32, w_s: *const u16, x: *const f32, out: *mut f32, b: i32, o: i32, i: i32,
+    );
     pub fn q4_bf16_gemm_batch(
         dev: i32, w_bf16: *const u16, x: *const f32, out: *mut f32, b: i32, o: i32, i: i32,
     );
@@ -330,6 +354,11 @@ extern "C" {
         dev: i32, w_ql: *const i32, w_qh: *const i32, w_s: *const u16,
         x: *const f32, signs: *const f32, rot_tmp: *mut f32, out: *mut f32, b: i32, o: i32, i: i32,
     );
+    pub fn q4_h6_gemm_tensorcore(
+        dev: i32, w_ql: *const i32, w_qh: *const i32, w_s: *const u16,
+        x: *const f32, signs: *const f32, rot_tmp: *mut f32,
+        w_f16: *mut c_void, a_f16: *mut c_void, c_f16: *mut c_void, out: *mut f32, b: i32, o: i32, i: i32,
+    );
     pub fn q4_h6_moe_packed_gate_up_silu(
         dev: i32, slot_pool: *const u8, x_rot: *const f32, slots: *const i32,
         h_out: *mut f32, inter: i32, d: i32, k: i32,
@@ -356,6 +385,48 @@ extern "C" {
         blk_w: *const u16,
         hc_normed: *mut f32, rot_tmp: *mut f32, hc_down: *mut f32, hc_blk: *mut f32, mixed: *mut f32,
     );
+    pub fn q4_hc_h6_fused_batch(
+        dev: i32, hyper: *const f32, hc_norm: *const u16,
+        down_ql: *const i32, down_qh: *const i32, down_s: *const u16, down_signs: *const f32,
+        up_ql: *const i32, up_qh: *const i32, up_s: *const u16, up_signs: *const f32,
+        blk_w: *const u16,
+        hc_normed: *mut f32, rot_tmp: *mut f32, hc_down: *mut f32, hc_blk: *mut f32, mixed: *mut f32, b: i32,
+    );
+    pub fn q4_h6_gemm_smem_tm8(
+        dev: i32, w_ql: *const i32, w_qh: *const i32, w_s: *const u16,
+        x: *const f32, signs: *const f32, rot_tmp: *mut f32, out: *mut f32, b: i32, o: i32, i: i32,
+    );
+    pub fn q4_h6_gemm_wmma(
+        dev: i32, w_ql: *const i32, w_qh: *const i32, w_s: *const u16,
+        x: *const f32, signs: *const f32, rot_tmp: *mut f32, out: *mut f32, b: i32, o: i32, i: i32,
+    );
+    pub fn q4_z3_moe_wmma_gate_up_silu_dactive(
+        dev: i32, packed: *const u8, exp_offsets_b: *const u64, exp_tiers: *const u8,
+        cb_u8: *const u8, cb_scale: f32, x_rot: *const f32, exp_slots: *const i32,
+        exp_offsets: *const i32, pair_tok: *const i32, h_mid: *mut f32,
+        d_n_active: *const i32, max_active: i32, inter: i32, d: i32,
+    );
+    pub fn q4_z3_moe_wmma_down_reduce_dactive(
+        dev: i32, packed: *const u8, exp_offsets_b: *const u64, exp_tiers: *const u8,
+        cb_u8: *const u8, cb_scale: f32, h_rot: *const f32, exp_slots: *const i32,
+        exp_offsets: *const i32, pair_tok: *const i32, pair_w: *const f32,
+        block_out: *mut f32, d_n_active: *const i32, max_active: i32, b: i32, d: i32, inter: i32, zero_first: i32,
+    );
+    pub fn q4_int8_embed_lookup_dtok(
+        dev: i32, q_emb: *const i8, s_emb: *const u16, d_tok: *const i32, out: *mut f32, d: i32,
+    );
+    pub fn q4_int8_embed_lookup_batch(
+        dev: i32, q_emb: *const i8, s_emb: *const u16, d_toks: *const i32, out: *mut f32, b: i32, d: i32,
+    );
+    pub fn q4_int8_gqa_decode_q8_dpos(
+        dev: i32, q: *const f32, gate: *const f32, kv_q: *const i8, kv_s: *const u16,
+        out: *mut f32, scratch: *mut f32, d_pos: *const i64, scale: f32,
+    );
+    pub fn q4_int8_gqa_prefill_q8_dpos(
+        dev: i32, q: *const f32, gate: *const f32, kv_q: *const i8, kv_s: *const u16,
+        out: *mut f32, b: i32, d_pos: *const i64, scale: f32,
+    );
+    pub fn q4_argmax_fast_gpu(dev: i32, x: *const f32, scratch_128f: *mut f32, out_tok: *mut i32, n: i32);
     pub fn q4_hc_h4_fused(
         dev: i32, hyper: *const f32, hc_norm: *const u16,
         down_q: *const i32, down_s: *const u16, down_signs: *const f32,
@@ -383,6 +454,54 @@ extern "C" {
         cb_u8: *const u8, cb_scale: f32, h_rot: *const f32, exp_slots: *const i32,
         exp_offsets: *const i32, pair_tok: *const i32, pair_w: *const f32,
         block_out: *mut f32, n_active: i32, b: i32, d: i32, inter: i32, zero_first: i32,
+    );
+
+    // Secret Speed Lab: GPU-Grouped Z3 MoE + Hybrid Tree-DeltaNet + TopK-4 Drafter!
+    pub fn q4_gpu_build_moe_buckets(
+        dev: i32, topk_idx: *const i32, topk_w: *const f32,
+        exp_slots: *mut i32, exp_offsets: *mut i32, pair_tok: *mut i32, pair_w: *mut f32,
+        d_n_active: *mut i32, b: i32,
+    );
+    pub fn q4_z3_moe_grouped_gate_up_silu_dactive(
+        dev: i32, packed: *const u8, exp_offsets_b: *const u64, exp_tiers: *const u8,
+        cb_u8: *const u8, cb_scale: f32, x_rot: *const f32, exp_slots: *const i32,
+        exp_offsets: *const i32, pair_tok: *const i32, h_mid: *mut f32,
+        d_n_active: *const i32, max_active: i32, inter: i32, d: i32,
+    );
+    pub fn q4_z3_moe_grouped_down_reduce_dactive(
+        dev: i32, packed: *const u8, exp_offsets_b: *const u64, exp_tiers: *const u8,
+        cb_u8: *const u8, cb_scale: f32, h_rot: *const f32, exp_slots: *const i32,
+        exp_offsets: *const i32, pair_tok: *const i32, pair_w: *const f32,
+        block_out: *mut f32, d_n_active: *const i32, max_active: i32, b: i32, d: i32, inter: i32, zero_first: i32,
+    );
+    pub fn q4_tree_conv1d_silu_ro(
+        dev: i32, x_in: *const f32, conv_state: *const f32, weight: *const u16,
+        d_parent: *const i32, out: *mut f32, b: i32, c: i32, state_len: i32, dilation: i32,
+    );
+    pub fn q4_tree_deltanet_ro(
+        dev: i32, qkv_conv: *const f32, a_in: *const f32, b_in: *const f32,
+        a_log: *const u16, dt_bias: *const u16, s_init: *const f32,
+        tree_s_buf: *mut f32, d_dfs_ops: *const i32, out: *mut f32,
+        b: i32, num_k_heads: i32, num_v_heads: i32, dk: i32, dv: i32,
+    );
+    pub fn q4_tree_qkv_norm_rope_dpos(
+        dev: i32, q_raw: *const f32, k_raw: *const f32, q_nw: *const u16, k_nw: *const u16,
+        q_out: *mut f32, gate_out: *mut f32, k_out: *mut f32,
+        b: i32, num_q_heads: i32, num_kv_heads: i32, head_dim: i32, rotary_dim: i32,
+        d_pos: *const i64, d_depth: *const i32, rope_theta: f32,
+    );
+    pub fn q4_int8_gqa_tree_dpos(
+        dev: i32, q: *const f32, gate: *const f32, kv_q: *const i8, kv_s: *const u16,
+        out: *mut f32, b: i32, d_pos: *const i64, d_anc_mask: *const u32, scale: f32,
+    );
+    pub fn q4_gather_rows_f32(dev: i32, src: *const f32, dst: *mut f32, path: *const i32, l: i32, cols: i32);
+    pub fn q4_compact_tree_kv_dpos(
+        dev: i32, kv_q_ring: *mut i8, kv_s_ring: *mut u16, k_idx_ring: *mut f32,
+        tmp_q: *const i8, tmp_s: *const u16, tmp_kidx: *const f32,
+        d_pos: *const i64, path: *const i32, l: i32, ring_cap: i32,
+    );
+    pub fn q4_topk4_remap_f32_gpu(
+        dev: i32, x: *const f32, hot_ids: *const i32, out_ids: *mut i32, out_vals: *mut f32, n: i32,
     );
 }
 
@@ -464,6 +583,8 @@ impl GpuBuf {
     pub fn as_u16_mut(&self) -> *mut u16 { self.ptr as *mut u16 }
     pub fn as_i32(&self) -> *const i32 { self.ptr as *const i32 }
     pub fn as_i32_mut(&self) -> *mut i32 { self.ptr as *mut i32 }
+    pub fn as_u32(&self) -> *const u32 { self.ptr as *const u32 }
+    pub fn as_u32_mut(&self) -> *mut u32 { self.ptr as *mut u32 }
     pub fn as_i64(&self) -> *const i64 { self.ptr as *const i64 }
     pub fn as_i64_mut(&self) -> *mut i64 { self.ptr as *mut i64 }
     pub fn as_u64(&self) -> *const u64 { self.ptr as *const u64 }

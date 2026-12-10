@@ -312,6 +312,11 @@ pub fn serve_openai_api(
             let mut finish_reason = "length";
             let t_gen = Instant::now();
 
+            let max_k = model.spec_commit.as_ref().map(|c| c.max_b.saturating_sub(1)).unwrap_or(0);
+            let mut tok_history = prompt_ids.clone();
+            tok_history.push(next_tok);
+            let mut pending: std::collections::VecDeque<i32> = std::collections::VecDeque::new();
+
             let eos_ids = [248044i32, 248046i32]; // <|endoftext|>, <|im_end|>
 
             while completion_toks < max_tokens {
@@ -325,6 +330,7 @@ pub fn serve_openai_api(
                 // Handle thinking boundary transitions cleanly
                 let mut delta_think = String::new();
                 let mut delta_content = String::new();
+                let mut forced_close = false;
                 if in_think {
                     think_toks += 1;
                     if let Some(pos) = piece.find("</think>") {
@@ -335,11 +341,15 @@ pub fn serve_openai_api(
                         // Gracefully close thinking if effort budget reached!
                         delta_think.push_str(&piece);
                         in_think = false;
+                        pending.clear();
                         // Inject </think>\n into model KV state so final answer follows immediately!
                         let close_ids = tok.encode("\n</think>\n");
                         for &cid in &close_ids {
+                            tok_history.push(cid);
                             next_tok = model.forward_token(cid, true).unwrap_or(248046);
                         }
+                        tok_history.push(next_tok);
+                        forced_close = true;
                     } else {
                         delta_think.push_str(&piece);
                     }
@@ -383,12 +393,30 @@ pub fn serve_openai_api(
                     let _ = stream.flush();
                 }
 
-                let greedy = model.forward_token(next_tok, true).unwrap_or(248046);
-                next_tok = if temperature <= 0.05 {
-                    greedy
+                if forced_close { continue; }
+                if temperature <= 0.05 && max_k >= 3 {
+                    if let Some(queued) = pending.pop_front() {
+                        next_tok = queued;
+                    } else {
+                        let ng = crate::suffix_lookup_draft(&tok_history, prompt_ids.len(), max_k);
+                        let (acc, bonus) = model.step_render_spec_monotonic(next_tok, max_k, ng.as_deref());
+                        for t_id in acc {
+                            tok_history.push(t_id);
+                            pending.push_back(t_id);
+                        }
+                        tok_history.push(bonus);
+                        pending.push_back(bonus);
+                        next_tok = pending.pop_front().unwrap_or(248046);
+                    }
                 } else {
-                    model.sample_from_last_logits(temperature, top_p, &mut rng_state)
-                };
+                    let greedy = model.forward_token(next_tok, true).unwrap_or(248046);
+                    next_tok = if temperature <= 0.05 {
+                        greedy
+                    } else {
+                        model.sample_from_last_logits(temperature, top_p, &mut rng_state)
+                    };
+                    tok_history.push(next_tok);
+                }
             }
 
             let gen_s = t_gen.elapsed().as_secs_f64().max(1e-6);
